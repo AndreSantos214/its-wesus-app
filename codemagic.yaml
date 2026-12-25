@@ -8,7 +8,7 @@ workflows:
       app_store_connect: ios-app
 
     environment:
-      node: latest
+      node: 22
       xcode: latest
       cocoapods: default
 
@@ -28,6 +28,7 @@ workflows:
       - name: Install npm dependencies
         script: |
           echo "Installing npm dependencies..."
+          rm -rf node_modules
 
           if [ -f package-lock.json ]; then
             npm ci || npm install
@@ -40,7 +41,7 @@ workflows:
       - name: Generate App Icons and Splash
         script: |
           echo "Generating app icons and splash screens..."
-          npx capacitor-assets generate --ios
+          npx capacitor-assets generate --ios || (npm rebuild sharp && npx capacitor-assets generate --ios)
 
       - name: Sync Capacitor iOS
         script: |
