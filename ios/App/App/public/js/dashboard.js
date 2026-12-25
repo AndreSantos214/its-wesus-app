@@ -3,7 +3,7 @@
  * dashboard.js – Vanilla ES6+ | HIGH-END REAL-TIME DATABASE PERFORMANCE ENGINE
  */
 // Controlo de versão da aplicação
-const CURRENT_APP_VERSION = "2.0.5";
+const CURRENT_APP_VERSION = "2.0.8";
 const storedVersion = localStorage.getItem("wesus_app_version");
 
 if (storedVersion && storedVersion !== CURRENT_APP_VERSION) {
@@ -827,14 +827,18 @@ const InvestmentModalController = (() => {
         contextName.toLowerCase().includes("vip")
       ) {
         monthsTarget = 12;
-        planPeriod = "Sob Medida (VIP)";
-        planTax = "Sob Consulta";
+        planPeriod = "Duração negociável";
+        planTax = "A definir";
         currentMinAmount = 50000;
 
         const matchedPlan =
           activeConditions.find(
+            (c) => c.categoria && c.categoria.toLowerCase() === "vip",
+          ) ||
+          activeConditions.find(
             (c) => c.categoria && c.categoria.toLowerCase().includes("special"),
-          ) || activeConditions.find((c) => c.prazo_meses === 12);
+          ) ||
+          activeConditions.find((c) => c.prazo_meses === 12);
         selectedCondicaoId = matchedPlan ? matchedPlan.id : null;
       } else if (
         contextName.toLowerCase().includes("4 meses") ||
@@ -843,10 +847,15 @@ const InvestmentModalController = (() => {
       ) {
         monthsTarget = 4;
         planPeriod = "4 Meses";
-        planTax = "Referência: 10%";
-        currentMinAmount = isRelampago ? 10000 : 50000;
+        planTax = isRelampago ? "Referência: 10%" : "Referência: 5%";
+        currentMinAmount = isRelampago ? 10000 : 2500;
 
-        const matchedPlan = activeConditions.find((c) => c.prazo_meses === 4);
+        const matchedPlan =
+          activeConditions.find(
+            (c) =>
+              c.prazo_meses === 4 &&
+              Number(c.taxa_retorno) === (isRelampago ? 10 : 5),
+          ) || activeConditions.find((c) => c.prazo_meses === 4);
         selectedCondicaoId = matchedPlan ? matchedPlan.id : null;
       } else if (
         contextName.toLowerCase().includes("12 meses") ||
@@ -857,15 +866,21 @@ const InvestmentModalController = (() => {
         planTax = "Referência: 25%";
         currentMinAmount = 10000;
 
-        const matchedPlan = activeConditions.find((c) => c.prazo_meses === 12);
+        const matchedPlan =
+          activeConditions.find(
+            (c) => c.prazo_meses === 12 && Number(c.taxa_retorno) === 25,
+          ) || activeConditions.find((c) => c.prazo_meses === 12);
         selectedCondicaoId = matchedPlan ? matchedPlan.id : null;
       } else {
         monthsTarget = 8;
         planPeriod = "8 Meses";
-        planTax = "Referência: 15% (+1% Bónus)";
-        currentMinAmount = 10000;
+        planTax = "Referência: 12% (+1% Bónus)";
+        currentMinAmount = 5000;
 
-        const matchedPlan = activeConditions.find((c) => c.prazo_meses === 8);
+        const matchedPlan =
+          activeConditions.find(
+            (c) => c.prazo_meses === 8 && Number(c.taxa_retorno) === 12,
+          ) || activeConditions.find((c) => c.prazo_meses === 8);
         selectedCondicaoId = matchedPlan ? matchedPlan.id : null;
       }
 
@@ -3241,6 +3256,678 @@ function triggerModalDetails(mockMeta) {
   if (modal) modal.classList.add("active");
 }
 
+/* ── 🌟 WESUS CONNECT CONTROLLER (DINÂMICO VIA SUPABASE + B2) ── */
+const WesusConnectController = (() => {
+  let edition = null;
+  let allPhotos = [];
+  let filteredPhotos = [];
+  let testimonials = [];
+  let isExpanded = false;
+  let lightboxIndex = 0;
+  let touchStartX = 0;
+  let isLoaded = false;
+
+  function escapeHTML(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getInitials(name) {
+    const parts = String(name || "W")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length === 0) return "W";
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (
+      parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
+    ).toUpperCase();
+  }
+
+  function formatHeroTitle(title) {
+    const clean = String(title || "Wesus Connect").trim();
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) {
+      const last = parts.pop();
+      return `${escapeHTML(
+        parts.join(" "),
+      )} <span class="text-gold-liquid">${escapeHTML(last)}</span>`;
+    }
+    return `<span class="text-gold-liquid">${escapeHTML(clean)}</span>`;
+  }
+
+  function renderHero() {
+    if (!edition) return;
+
+    const badgeEl = document.getElementById("connectHeroBadge");
+    const titleEl = document.getElementById("connectHeroTitle");
+    const subEl = document.getElementById("connectHeroSubtitle");
+    const locEl = document.getElementById("connectHeroLocation");
+    const edEl = document.getElementById("connectHeroEdition");
+    const heroImg = document.getElementById("connectHeroImg");
+
+    if (badgeEl && edition.badge_texto) {
+      badgeEl.textContent = edition.badge_texto;
+    }
+    if (titleEl) {
+      titleEl.innerHTML = formatHeroTitle(edition.titulo);
+    }
+    if (subEl && edition.subtitulo) {
+      subEl.textContent = edition.subtitulo;
+    }
+    if (locEl && edition.localizacao) {
+      locEl.textContent = edition.localizacao;
+    }
+    if (edEl && edition.data_texto) {
+      edEl.textContent = edition.data_texto;
+    }
+
+    const coverUrl = edition.capa_url
+      ? normalizeAssetImageUrl(edition.capa_url)
+      : "";
+
+    if (heroImg && coverUrl) {
+      heroImg.src = coverUrl;
+      heroImg.alt = edition.titulo || "Wesus Connect";
+      heroImg.classList.remove("hidden");
+      heroImg.onerror = () => {
+        heroImg.classList.add("hidden");
+      };
+    }
+  }
+
+  function buildPhotoCardHTML(photo, globalIdx, isFeatured) {
+    const imgUrl = normalizeAssetImageUrl(photo.imagem_url);
+    const caption = photo.legenda ? escapeHTML(photo.legenda) : "";
+    return `
+      <div
+        class="connect-photo-card ${isFeatured ? "is-featured" : ""}"
+        data-connect-photo-index="${globalIdx}"
+        role="button"
+        tabindex="0"
+        aria-label="${caption || "Ampliar fotografia do evento"}"
+      >
+        <img
+          src="${escapeHTML(imgUrl)}"
+          alt="${caption || "Wesus Connect"}"
+          loading="lazy"
+          decoding="async"
+          onerror="this.style.opacity='0';"
+        />
+        <div class="connect-photo-overlay"></div>
+        ${
+          caption ? `<span class="connect-photo-caption">${caption}</span>` : ""
+        }
+        <span class="connect-photo-zoom" aria-hidden="true">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zm0-11v6m-3-3h6" />
+          </svg>
+        </span>
+      </div>`;
+  }
+
+  function renderGallery() {
+    const bentoEl = document.getElementById("connectGalleryBento");
+    const extraEl = document.getElementById("connectGalleryExtra");
+    const expandWrap = document.getElementById("connectGalleryExpandWrap");
+    const expandBtn = document.getElementById("connectGalleryExpandBtn");
+
+    if (!bentoEl) return;
+
+    filteredPhotos = allPhotos;
+
+    if (filteredPhotos.length === 0) {
+      bentoEl.classList.remove("is-bento");
+      bentoEl.innerHTML = `
+        <div class="col-span-full p-8 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+          <p class="text-xs text-white/50 font-inter">As fotografias desta edição estão a ser preparadas.</p>
+        </div>`;
+      if (extraEl) extraEl.classList.add("hidden");
+      if (expandWrap) expandWrap.classList.add("hidden");
+      return;
+    }
+
+    const useBento = filteredPhotos.length >= 5;
+    bentoEl.classList.toggle("is-bento", useBento);
+
+    const primarySlice = useBento ? filteredPhotos.slice(0, 5) : filteredPhotos;
+    const extraSlice = useBento ? filteredPhotos.slice(5) : [];
+
+    bentoEl.innerHTML = primarySlice
+      .map((photo, idx) =>
+        buildPhotoCardHTML(
+          photo,
+          idx,
+          useBento && (photo.destaque || idx === 0),
+        ),
+      )
+      .join("");
+
+    if (extraEl && expandWrap && expandBtn) {
+      if (extraSlice.length > 0) {
+        extraEl.innerHTML = extraSlice
+          .map((photo, idx) => buildPhotoCardHTML(photo, idx + 5, false))
+          .join("");
+        extraEl.classList.toggle("hidden", !isExpanded);
+        expandWrap.classList.remove("hidden");
+        expandBtn.textContent = isExpanded
+          ? "Recolher galeria"
+          : "Ver mais momentos";
+      } else {
+        extraEl.innerHTML = "";
+        extraEl.classList.add("hidden");
+        expandWrap.classList.add("hidden");
+      }
+    }
+
+    const bindCardClicks = (root) => {
+      root.querySelectorAll("[data-connect-photo-index]").forEach((card) => {
+        const open = () => {
+          const idx =
+            Number(card.getAttribute("data-connect-photo-index")) || 0;
+          openLightbox(idx);
+        };
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
+        });
+      });
+    };
+
+    bindCardClicks(bentoEl);
+    if (extraEl) bindCardClicks(extraEl);
+  }
+
+  function openLightbox(index) {
+    const modal = document.getElementById("wesusConnectLightboxModal");
+    if (!modal || filteredPhotos.length === 0) return;
+    lightboxIndex = (index + filteredPhotos.length) % filteredPhotos.length;
+    updateLightboxView();
+    modal.classList.add("active");
+  }
+
+  function closeLightbox() {
+    const modal = document.getElementById("wesusConnectLightboxModal");
+    if (modal) modal.classList.remove("active");
+  }
+
+  function updateLightboxView() {
+    const imgEl = document.getElementById("connectLightboxImg");
+    const counterEl = document.getElementById("connectLightboxCounter");
+    const captionEl = document.getElementById("connectLightboxCaption");
+    const photo = filteredPhotos[lightboxIndex];
+    if (!photo || !imgEl) return;
+
+    imgEl.style.opacity = "0";
+    imgEl.src = normalizeAssetImageUrl(photo.imagem_url);
+    imgEl.alt = photo.legenda || "Wesus Connect";
+    if (counterEl) {
+      counterEl.textContent = `${lightboxIndex + 1} / ${filteredPhotos.length}`;
+    }
+    if (captionEl) {
+      captionEl.textContent = photo.legenda || "";
+    }
+    setTimeout(() => {
+      imgEl.style.opacity = "1";
+    }, 45);
+  }
+
+  function openQuoteModal(testimonial) {
+    const modal = document.getElementById("wesusConnectQuoteModal");
+    const bodyEl = document.getElementById("connectQuoteBody");
+    const avatarEl = document.getElementById("connectQuoteAvatar");
+    const authorEl = document.getElementById("connectQuoteAuthor");
+    const roleEl = document.getElementById("connectQuoteRole");
+
+    if (!modal || !testimonial) return;
+
+    if (bodyEl) bodyEl.textContent = testimonial.citacao || "";
+    if (authorEl) authorEl.textContent = testimonial.nome || "";
+    if (roleEl)
+      roleEl.textContent = testimonial.tipo_participante || "Investidor";
+
+    if (avatarEl) {
+      if (testimonial.avatar_url) {
+        avatarEl.innerHTML = `<img src="${escapeHTML(
+          normalizeAssetImageUrl(testimonial.avatar_url),
+        )}" alt="${escapeHTML(testimonial.nome)}" />`;
+      } else {
+        avatarEl.textContent = getInitials(testimonial.nome);
+      }
+    }
+
+    modal.classList.add("active");
+  }
+
+  function closeQuoteModal() {
+    const modal = document.getElementById("wesusConnectQuoteModal");
+    if (modal) modal.classList.remove("active");
+  }
+
+  function renderTestimonials() {
+    const track = document.getElementById("connectTestimonialsTrack");
+    const dotsEl = document.getElementById("connectTestimonialsDots");
+    if (!track) return;
+
+    if (testimonials.length === 0) {
+      track.innerHTML = `
+        <div class="w-full p-8 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+          <p class="text-xs text-white/50 font-inter">Feedbacks disponíveis brevemente.</p>
+        </div>`;
+      if (dotsEl) dotsEl.innerHTML = "";
+      return;
+    }
+
+    track.innerHTML = testimonials
+      .map((item, idx) => {
+        const isLong = (item.citacao || "").length > 195;
+        const avatarInner = item.avatar_url
+          ? `<img src="${escapeHTML(
+              normalizeAssetImageUrl(item.avatar_url),
+            )}" alt="${escapeHTML(item.nome)}" loading="lazy" />`
+          : escapeHTML(getInitials(item.nome));
+
+        return `
+          <article class="connect-testimonial-card">
+            <div>
+              <div class="connect-quote-mark" aria-hidden="true">“</div>
+              <p class="connect-quote-text">${escapeHTML(item.citacao)}</p>
+              ${
+                isLong
+                  ? `<button type="button" class="connect-read-more-btn" data-connect-quote-idx="${idx}">
+                       Ler completo
+                       <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7" />
+                       </svg>
+                     </button>`
+                  : ""
+              }
+            </div>
+            <div class="connect-author-row">
+              <div class="connect-avatar">${avatarInner}</div>
+              <div class="min-w-0">
+                <p class="connect-author-name truncate">${escapeHTML(
+                  item.nome,
+                )}</p>
+                <span class="connect-author-badge">${escapeHTML(
+                  item.tipo_participante || "Investidor",
+                )}</span>
+              </div>
+            </div>
+          </article>`;
+      })
+      .join("");
+
+    track.querySelectorAll("[data-connect-quote-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-connect-quote-idx"));
+        if (!Number.isNaN(idx) && testimonials[idx]) {
+          openQuoteModal(testimonials[idx]);
+        }
+      });
+    });
+
+    renderTestimonialDots();
+  }
+
+  function getCardsPerPage() {
+    if (window.innerWidth >= 1024) return 3;
+    if (window.innerWidth >= 640) return 2;
+    return 1;
+  }
+
+  function renderTestimonialDots() {
+    const dotsEl = document.getElementById("connectTestimonialsDots");
+    const track = document.getElementById("connectTestimonialsTrack");
+    if (!dotsEl || !track || testimonials.length === 0) return;
+
+    const perPage = getCardsPerPage();
+    const pages = Math.max(1, Math.ceil(testimonials.length / perPage));
+    const maxScroll = Math.max(1, track.scrollWidth - track.clientWidth);
+    const activePage = Math.min(
+      pages - 1,
+      Math.round((track.scrollLeft / maxScroll) * (pages - 1)),
+    );
+
+    if (pages <= 1) {
+      dotsEl.innerHTML = "";
+      return;
+    }
+
+    dotsEl.innerHTML = Array.from({ length: pages })
+      .map(
+        (_, p) =>
+          `<button type="button" class="connect-dot ${
+            p === activePage ? "active" : ""
+          }" data-connect-page="${p}" aria-label="Página ${p + 1}"></button>`,
+      )
+      .join("");
+
+    dotsEl.querySelectorAll("[data-connect-page]").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        const p = Number(dot.getAttribute("data-connect-page")) || 0;
+        const targetLeft =
+          (track.scrollWidth - track.clientWidth) * (p / (pages - 1));
+        track.scrollTo({ left: targetLeft, behavior: "smooth" });
+      });
+    });
+  }
+
+  async function loadData() {
+    if (isLoaded) return;
+    try {
+      const { data: edicoes, error: edErr } = await supabaseClient
+        .from("connect_edicoes")
+        .select("*")
+        .eq("ativo", true)
+        .order("ordem", { ascending: true })
+        .order("ano", { ascending: false })
+        .limit(1);
+
+      if (edErr) throw edErr;
+      if (!edicoes || edicoes.length === 0) return;
+
+      edition = edicoes[0];
+      renderHero();
+
+      const [fotosRes, testRes] = await Promise.all([
+        supabaseClient
+          .from("connect_fotos")
+          .select("*")
+          .eq("edicao_id", edition.id)
+          .eq("ativo", true)
+          .order("ordem", { ascending: true }),
+        supabaseClient
+          .from("connect_testemunhos")
+          .select("*")
+          .eq("edicao_id", edition.id)
+          .eq("ativo", true)
+          .order("ordem", { ascending: true }),
+      ]);
+
+      if (fotosRes.error) throw fotosRes.error;
+      if (testRes.error) throw testRes.error;
+
+      allPhotos = fotosRes.data || [];
+      testimonials = testRes.data || [];
+      isLoaded = true;
+
+      renderGallery();
+      renderTestimonials();
+    } catch (err) {
+      console.warn("Erro ao carregar Wesus Connect:", err);
+    }
+  }
+
+  function bindStaticEvents() {
+    const expandBtn = document.getElementById("connectGalleryExpandBtn");
+    if (expandBtn) {
+      expandBtn.addEventListener("click", () => {
+        isExpanded = !isExpanded;
+        renderGallery();
+      });
+    }
+
+    const prevTestBtn = document.getElementById("connectPrevTestimonialBtn");
+    const nextTestBtn = document.getElementById("connectNextTestimonialBtn");
+    const track = document.getElementById("connectTestimonialsTrack");
+
+    if (track) {
+      const scrollStep = () => Math.max(track.clientWidth * 0.92, 280);
+      if (prevTestBtn) {
+        prevTestBtn.addEventListener("click", () => {
+          track.scrollBy({ left: -scrollStep(), behavior: "smooth" });
+        });
+      }
+      if (nextTestBtn) {
+        nextTestBtn.addEventListener("click", () => {
+          track.scrollBy({ left: scrollStep(), behavior: "smooth" });
+        });
+      }
+      let scrollTimer = null;
+      track.addEventListener(
+        "scroll",
+        () => {
+          clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(renderTestimonialDots, 80);
+        },
+        { passive: true },
+      );
+      window.addEventListener("resize", renderTestimonialDots);
+    }
+
+    // Lightbox Wesus Connect
+    const lbClose = document.getElementById("connectLightboxCloseBtn");
+    const lbBackdrop = document.getElementById("connectLightboxBackdrop");
+    const lbPrev = document.getElementById("connectLightboxPrevBtn");
+    const lbNext = document.getElementById("connectLightboxNextBtn");
+    const lbStage = document.getElementById("connectLightboxStage");
+
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    if (lbBackdrop) lbBackdrop.addEventListener("click", closeLightbox);
+    if (lbPrev) {
+      lbPrev.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openLightbox(lightboxIndex - 1);
+      });
+    }
+    if (lbNext) {
+      lbNext.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openLightbox(lightboxIndex + 1);
+      });
+    }
+    if (lbStage) {
+      lbStage.addEventListener(
+        "touchstart",
+        (e) => {
+          touchStartX = e.changedTouches[0]?.screenX || 0;
+        },
+        { passive: true },
+      );
+      lbStage.addEventListener(
+        "touchend",
+        (e) => {
+          const endX = e.changedTouches[0]?.screenX || 0;
+          const diff = touchStartX - endX;
+          if (Math.abs(diff) > 45) {
+            openLightbox(diff > 0 ? lightboxIndex + 1 : lightboxIndex - 1);
+          }
+        },
+        { passive: true },
+      );
+    }
+
+    // Modal de testemunho completo
+    const qClose = document.getElementById("connectQuoteCloseBtn");
+    const qBackdrop = document.getElementById("connectQuoteBackdrop");
+    if (qClose) qClose.addEventListener("click", closeQuoteModal);
+    if (qBackdrop) qBackdrop.addEventListener("click", closeQuoteModal);
+
+    // Teclado global para modais do Connect
+    document.addEventListener("keydown", (e) => {
+      const lbModal = document.getElementById("wesusConnectLightboxModal");
+      const qModal = document.getElementById("wesusConnectQuoteModal");
+      if (lbModal && lbModal.classList.contains("active")) {
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") openLightbox(lightboxIndex - 1);
+        if (e.key === "ArrowRight") openLightbox(lightboxIndex + 1);
+      } else if (qModal && qModal.classList.contains("active")) {
+        if (e.key === "Escape") closeQuoteModal();
+      }
+    });
+  }
+
+  function init() {
+    bindStaticEvents();
+    loadData();
+  }
+
+  return { init, loadData };
+})();
+
+/* ── CONTROLO DE ATUALIZAÇÃO DA APP (ANDROID / IOS) ─────────── */
+const AppUpdateController = (() => {
+  const DISMISS_STORAGE_KEY = "wesus_update_dismissed_version";
+  let isMandatory = false;
+
+  function detectPlatform() {
+    const cap = window.Capacitor;
+    if (cap && typeof cap.getPlatform === "function") {
+      const p = String(cap.getPlatform() || "web").toLowerCase();
+      if (p === "ios" || p === "android") return p;
+    }
+    return "web";
+  }
+
+  function isNativeApp() {
+    const cap = window.Capacitor;
+    if (cap && typeof cap.isNativePlatform === "function") {
+      return Boolean(cap.isNativePlatform());
+    }
+    const p = detectPlatform();
+    return p === "ios" || p === "android";
+  }
+
+  function isVersionOlder(current, latest) {
+    if (!current || !latest) return false;
+    const curParts = String(current)
+      .trim()
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
+    const latParts = String(latest)
+      .trim()
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
+    const maxLen = Math.max(curParts.length, latParts.length);
+
+    for (let i = 0; i < maxLen; i++) {
+      const c = curParts[i] || 0;
+      const l = latParts[i] || 0;
+      if (c < l) return true;
+      if (c > l) return false;
+    }
+    return false;
+  }
+
+  function closeModal(dismissedVersion) {
+    if (isMandatory) return;
+    const modal = document.getElementById("wesusAppUpdateModal");
+    if (modal) modal.classList.remove("active");
+    if (dismissedVersion) {
+      try {
+        sessionStorage.setItem(DISMISS_STORAGE_KEY, dismissedVersion);
+      } catch (_) {}
+    }
+  }
+
+  function showModal(config, targetVersion, storeUrl) {
+    const modal = document.getElementById("wesusAppUpdateModal");
+    if (!modal) return;
+
+    isMandatory = Boolean(config.obrigatoria);
+
+    const badgeEl = document.getElementById("appUpdateVersionBadge");
+    const titleEl = document.getElementById("appUpdateTitle");
+    const msgEl = document.getElementById("appUpdateMessage");
+    const updateBtn = document.getElementById("btnAppUpdateNow");
+    const laterBtn = document.getElementById("btnAppUpdateLater");
+    const closeBtn = document.getElementById("wesusCloseAppUpdateBtn");
+    const backdrop = document.getElementById("wesusAppUpdateBackdrop");
+
+    if (badgeEl) {
+      badgeEl.innerHTML = `<span class="premium-live-dot"></span> Nova versão • v${String(targetVersion).replace(/[^0-9a-zA-Z._-]/g, "")}`;
+    }
+    if (titleEl && config.titulo) titleEl.textContent = config.titulo;
+    if (msgEl && config.mensagem) msgEl.textContent = config.mensagem;
+    if (updateBtn && storeUrl) updateBtn.setAttribute("href", storeUrl);
+
+    if (laterBtn) laterBtn.style.display = isMandatory ? "none" : "block";
+    if (closeBtn) closeBtn.style.display = isMandatory ? "none" : "flex";
+
+    if (laterBtn && !laterBtn.dataset.bound) {
+      laterBtn.dataset.bound = "1";
+      laterBtn.addEventListener("click", () => closeModal(targetVersion));
+    }
+    if (closeBtn && !closeBtn.dataset.bound) {
+      closeBtn.dataset.bound = "1";
+      closeBtn.addEventListener("click", () => closeModal(targetVersion));
+    }
+    if (backdrop && !backdrop.dataset.bound) {
+      backdrop.dataset.bound = "1";
+      backdrop.addEventListener("click", () => closeModal(targetVersion));
+    }
+
+    modal.classList.add("active");
+  }
+
+  async function syncAndCheck() {
+    try {
+      const {
+        data: { session },
+      } = await supabaseClient.auth.getSession();
+      if (!session || !session.user) return;
+
+      const platform = detectPlatform();
+
+      // 1. Regista silenciosamente a versão real instalada no perfil do cliente
+      supabaseClient
+        .from("utilizadores")
+        .update({
+          app_versao: CURRENT_APP_VERSION,
+          app_plataforma: platform,
+        })
+        .eq("id", session.user.id)
+        .then(() => {})
+        .catch(() => {});
+
+      // 2. O aviso de loja só aparece dentro da app nativa (Android ou iOS)
+      if (!isNativeApp()) return;
+
+      const { data: config, error } = await supabaseClient
+        .from("app_config")
+        .select(
+          "versao_android, versao_ios, obrigatoria, titulo, mensagem, url_android, url_ios",
+        )
+        .eq("id", 1)
+        .single();
+
+      if (error || !config) return;
+
+      const targetVersion =
+        platform === "ios" ? config.versao_ios : config.versao_android;
+      const storeUrl = platform === "ios" ? config.url_ios : config.url_android;
+
+      if (!isVersionOlder(CURRENT_APP_VERSION, targetVersion)) return;
+
+      if (!config.obrigatoria) {
+        try {
+          if (sessionStorage.getItem(DISMISS_STORAGE_KEY) === targetVersion) {
+            return;
+          }
+        } catch (_) {}
+      }
+
+      showModal(config, targetVersion, storeUrl);
+    } catch (err) {
+      console.warn("[AppUpdateController] Verificação ignorada:", err?.message);
+    }
+  }
+
+  function init() {
+    syncAndCheck();
+  }
+
+  return { init, syncAndCheck };
+})();
+
 /* ── INTERFACE ENTRY POINT ─────────────────────────────────── */
 document.addEventListener("DOMContentLoaded", () => {
   blockAccessIfAccountDeletionPending();
@@ -3256,5 +3943,7 @@ document.addEventListener("DOMContentLoaded", () => {
   LightboxController.init();
   AccountSettingsController.init();
   DatabaseController.init();
+  WesusConnectController.init();
   SessionTimeoutController.init();
+  AppUpdateController.init();
 });

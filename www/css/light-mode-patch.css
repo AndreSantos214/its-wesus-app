@@ -290,49 +290,69 @@ html:not(.dark) .btn-gold-lingot {
   border: 1px solid rgba(163, 131, 73, 0.25) !important;
 }
 
-/* ── 15. SELEÇÃO CIRÚRGICA: APENAS CARD "OFERTA RELÂMPAGO" ──────── */
-/* Retira as letras douradas reflexivas e re-estiliza badges/raio somente nesta seção */
+/* ── 15. SELEÇÃO CIRÚRGICA: CARD "OFERTA RELÂMPAGO" (ATUALIZAÇÕES INFORMATIVAS) ── */
 html:not(.dark)
-  section[aria-label="Oportunidades Exclusivas"]
-  .text-gold-liquid,
-html:not(.dark) section[aria-label="Oportunidades Exclusivas"] h3 span,
-html:not(.dark)
-  section[aria-label="Oportunidades Exclusivas"]
-  .metric-pop-value,
-html:not(.dark)
-  section[aria-label="Oportunidades Exclusivas"]
-  span.text-\[\#E8D08D\],
-html:not(.dark) section[aria-label="Oportunidades Exclusivas"] .text-xs span {
-  background: none !important;
-  -webkit-background-clip: initial !important;
-  -webkit-text-fill-color: initial !important;
-  color: #0b1f3a !important; /* Transforma o texto em Azul Wesus corporativo escuro para leitura perfeita */
-  text-shadow: none !important;
+  section[aria-label="Atualizações Informativas"]
+  .text-gold-liquid {
+  background: linear-gradient(
+    135deg,
+    #5c3d14 0%,
+    #8a662d 52%,
+    #b08838 100%
+  ) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: none !important;
 }
 
-/* Modificação da classe premium-live-badge (Apenas na Linha de Ofertas Especiais) */
 html:not(.dark)
-  section[aria-label="Oportunidades Exclusivas"]
+  section[aria-label="Atualizações Informativas"]
+  p {
+  color: rgba(11, 31, 58, 0.78) !important;
+}
+
+/* Badge "Exclusivo • Portfólio Restrito" com contraste nítido no modo claro */
+html:not(.dark) .premium-live-badge,
+html:not(.dark)
+  section[aria-label="Atualizações Informativas"]
   .premium-live-badge {
-  background: rgba(11, 31, 58, 0.05) !important;
-  border: 1px solid rgba(184, 145, 58, 0.4) !important;
-  color: #b8913a !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid rgba(184, 145, 58, 0.45) !important;
+  color: #7a5722 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(11, 31, 58, 0.05) !important;
 }
 
-/* Modificação do ícone de caixa de raio (icon-badge-shield) nesta seção */
+/* Caixa do ícone de raio com contraste refinado sobre o mármore claro */
 html:not(.dark)
-  section[aria-label="Oportunidades Exclusivas"]
+  section[aria-label="Atualizações Informativas"]
   .icon-badge-shield {
-  background: rgba(184, 145, 58, 0.08) !important;
-  border: 1px solid rgba(184, 145, 58, 0.35) !important;
-  color: #b8913a !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(184, 145, 58, 0.45) !important;
+  color: #8a662d !important;
+  box-shadow: 0 2px 8px rgba(11, 31, 58, 0.06) !important;
 }
 
-/* ── 16. EXIBIÇÃO PREMIUM DAS LOGOS NATIVAS DOURADAS (SEM FILTROS) ── */
-/* Remove o filtro cromático para permitir que as imagens douradas reais apareçam nativamente */
-html:not(.dark) img[src*="logo-its-wesus"] {
-  filter: none !important; /* Deleta o filtro que tornava a logo azulada */
-  opacity: 1 !important; /* Garante 100% de nitidez e vivacidade ao dourado */
+html:not(.dark)
+  section[aria-label="Atualizações Informativas"]
+  .icon-badge-shield
+  svg {
+  stroke: #8a662d !important;
+  filter: none !important;
+}
+
+/* ── 16. EXIBIÇÃO PREMIUM DAS LOGOS DOURADAS COM CONTRASTE REFORÇADO ── */
+/* Aprofunda o dourado champanhe claro para ouro/bronze nobre legível sobre fundo claro */
+html:not(.dark) img[src*="logo-its-wesus-dourado"] {
+  filter: brightness(0.66) contrast(1.42) saturate(1.22)
+    drop-shadow(0 1px 2px rgba(11, 31, 58, 0.14)) !important;
+  opacity: 1 !important;
+}
+
+html:not(.dark) img[src*="logo-its-wesus-dourado-hero"] {
+  filter: brightness(0.56) contrast(1.48) saturate(1.24)
+    drop-shadow(0 2px 6px rgba(11, 31, 58, 0.14)) !important;
+  opacity: 1 !important;
 }
 
 /* ── 🛡️ PATCH DE FORÇA MÁXIMA (Sobrescreve o CSS interno do HTML) ── */
@@ -569,7 +589,9 @@ html:not(.dark) #wsubAssetDetailsModal .wesus-modal-cover-overlay,
 html:not(.dark) #wesusAssetDetailsModal .wesus-modal-cover-overlay {
   background-image: linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0) 20%,
+    rgba(250, 247, 241, 0.8) 0%,
+    rgba(250, 247, 241, 0.14) 44%,
+    rgba(250, 247, 241, 0.88) 86%,
     #ffffff 100%
   ) !important;
   background-color: transparent !important;
@@ -579,6 +601,45 @@ html:not(.dark) #wesusAssetDetailsModal .wesus-modal-cover-overlay {
 html:not(.dark) #wSimplePopupOverlay #assetDetailsTitle,
 html:not(.dark) #wesusAssetDetailsModal #assetDetailsTitle,
 html:not(.dark) #wesusAssetDetailsModal #assetDetailsTotal {
+  color: #0b1f3a !important;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.92) !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal #assetDetailsLocation {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  -webkit-text-fill-color: #704d1b !important;
+  color: #704d1b !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.92) !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal #wesusCloseAssetDetailsBtn {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(184, 145, 58, 0.38) !important;
+  color: #0b1f3a !important;
+  box-shadow: 0 4px 12px rgba(11, 31, 58, 0.12) !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal .wesus-doc-card {
+  background: #f7f4ee !important;
+  border: 1px solid rgba(184, 145, 58, 0.24) !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal .wesus-doc-card:hover {
+  background: #f2ede2 !important;
+  border-color: rgba(184, 145, 58, 0.42) !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal .wesus-doc-card .text-white\/30 {
+  color: rgba(11, 31, 58, 0.58) !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal .wesus-doc-card button {
+  color: #8a662d !important;
+}
+
+html:not(.dark) #wesusAssetDetailsModal .wesus-doc-card button:hover {
   color: #0b1f3a !important;
 }
 
@@ -649,31 +710,227 @@ html:not(.dark) .glass-card {
 }
 
 /* ── 15b. ADAPTAÇÃO DA IMAGEM DE FUNDO DA OFERTA RELÂMPAGO ────────── */
+/* Converte o mármore preto+dourado em mármore branco Calacatta com veios dourados */
 html:not(.dark) img[src*="oferta-relampago"] {
-  filter: brightness(1.05) contrast(0.95) saturate(0.85) !important; /* Desliga o blackout escuro */
-  opacity: 0.15 !important; /* Cria um efeito de marca d'água sofisticado no fundo do card */
-  mix-blend-mode: multiply !important; /* Funde os traços da imagem nativamente com o fundo claro */
+  filter: invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.06)
+    saturate(1.3) !important;
+  opacity: 0.24 !important;
+  mix-blend-mode: multiply !important;
 }
 
-/* ── 17. CORREÇÃO DE FILTRO DO CARROSSEL DE INVESTIMENTOS ATIVOS ── */
+/* ── 17. CARDS FOTOGRÁFICOS DE IMÓVEIS (LIGHT MODE HARMONIOSO E NÍTIDO) ── */
 html:not(.dark) .carousel-asset-card {
-  background: linear-gradient(135deg, #ffffff95 0%, #f7f3ec6c 100%) padding-box !important;
-  border: 1px solid rgba(197, 160, 89, 0.25) !important;
-  box-shadow: 0 10px 25px rgba(11, 31, 58, 0.05) !important;
+  background: #ede9e1 !important;
+  border: 1px solid rgba(184, 145, 58, 0.38) !important;
+  box-shadow: 0 12px 28px -8px rgba(11, 31, 58, 0.14) !important;
 }
 
 html:not(.dark) .carousel-asset-image-mask {
-  opacity: 0.15 !important;
-  mix-blend-mode: multiply !important;
-  /* Transmuta o tom azulado para uma película champagne/linho quente ultra leve */
-  filter: sepia(0.8) hue-rotate(10deg) saturate(1.2) brightness(1.1) !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  filter: contrast(1.1) saturate(1.12) brightness(0.96) !important;
+}
+
+html:not(.dark) .carousel-asset-card > div[style*="z-index: 1"] {
+  background: linear-gradient(
+    180deg,
+    rgba(250, 247, 241, 0.80) 0%,
+    rgba(250, 247, 241, 0.48) 26%,
+    rgba(250, 247, 241, 0.08) 46%,
+    rgba(250, 247, 241, 0.12) 64%,
+    rgba(250, 247, 241, 0.78) 84%,
+    rgba(250, 247, 241, 0.90) 100%
+  ) !important;
 }
 
 html:not(.dark) .carousel-asset-card h3 {
   color: #0b1f3a !important;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.95), 0 0 3px rgba(250, 247, 241, 0.95) !important;
+}
+
+html:not(.dark) .carousel-asset-card a {
+  color: #704d1b !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.95), 0 0 3px rgba(250, 247, 241, 0.95) !important;
 }
 
 html:not(.dark) .carousel-asset-card p {
-  color: rgba(11, 31, 58, 0.6) !important;
+  color: rgba(11, 31, 58, 0.85) !important;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.95), 0 0 3px rgba(250, 247, 241, 0.95) !important;
+}
+
+html:not(.dark) .carousel-asset-card p.font-bold,
+html:not(.dark) .carousel-asset-card p.text-white {
+  color: #0b1f3a !important;
+}
+
+html:not(.dark) .carousel-asset-card .border-white\/5 {
+  border-color: rgba(11, 31, 58, 0.14) !important;
+}
+
+html:not(.dark) .carousel-asset-card .status-badge-construction {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #8a662d !important;
+  border: 1px solid rgba(184, 145, 58, 0.48) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
+html:not(.dark) .carousel-asset-card .status-badge-construction:before {
+  background-color: #8a662d !important;
+  box-shadow: 0 0 4px rgba(184, 145, 58, 0.65) !important;
+}
+
+/* ── 18. TOGGLES DE PREFERÊNCIAS (ESTADO DESLIGADO VISÍVEL NO TEMA CLARO) ── */
+html:not(.dark) .premium-toggle-slider {
+  background-color: rgba(11, 31, 58, 0.14) !important;
+  border: 1px solid rgba(11, 31, 58, 0.18) !important;
+}
+
+html:not(.dark) .premium-toggle-slider::before {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(11, 31, 58, 0.25) !important;
+}
+
+html:not(.dark) .premium-toggle-input:checked + .premium-toggle-slider {
+  background-color: rgba(111, 207, 151, 0.22) !important;
+  border-color: rgba(17, 143, 82, 0.4) !important;
+}
+
+html:not(.dark) .premium-toggle-input:checked + .premium-toggle-slider::before {
+  background-color: #118f52 !important;
+}
+
+/* ── 19. POPUP CARDS / MODAIS NO TEMA CLARO (CONTRASTE E REFINAMENTO) ── */
+html:not(.dark) #wesusInvestmentModal .wesus-popup-card {
+  border: 1px solid rgba(184, 145, 58, 0.35) !important;
+}
+
+html:not(.dark) #wesusCloseInvestmentBtn {
+  color: rgba(11, 31, 58, 0.55) !important;
+}
+
+html:not(.dark) #wesusCloseInvestmentBtn:hover {
+  color: #0b1f3a !important;
+}
+
+html:not(.dark) #wesusInvestmentModal .wesus-meta-box {
+  background: #f7f4ee !important;
+  border: 1px solid rgba(184, 145, 58, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+html:not(.dark) #wesusInvestmentModal .wesus-meta-box.box-tax {
+  background: linear-gradient(
+    135deg,
+    rgba(17, 143, 82, 0.06) 0%,
+    rgba(17, 143, 82, 0.12) 100%
+  ) !important;
+  border: 1px solid rgba(17, 143, 82, 0.28) !important;
+}
+
+html:not(.dark) #wesusInvestmentModal .wesus-meta-box-label {
+  color: rgba(11, 31, 58, 0.64) !important;
+  font-weight: 700 !important;
+}
+
+html:not(.dark) #wesusInvestmentModal #modalPlanPeriod {
+  color: #0b1f3a !important;
+}
+
+html:not(.dark) #wesusInvestmentModal #modalPlanTax {
+  color: #0f7a44 !important;
+  filter: none !important;
+}
+
+html:not(.dark) #wesusInvestmentModal label {
+  color: rgba(11, 31, 58, 0.72) !important;
+  font-weight: 700 !important;
+}
+
+html:not(.dark) #wesusInvestmentModal #investMinLabel {
+  color: rgba(11, 31, 58, 0.58) !important;
+  font-weight: 600 !important;
+}
+
+html:not(.dark) #wesusInvestmentModal .premium-field-input {
+  background: #ffffff !important;
+  border: 1px solid rgba(11, 31, 58, 0.16) !important;
+  color: #0b1f3a !important;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.04) !important;
+}
+
+html:not(.dark) #wesusInvestmentModal .premium-field-input::placeholder {
+  color: rgba(11, 31, 58, 0.42) !important;
+}
+
+html:not(.dark) #wesusInvestmentModal .premium-field-input:focus {
+  border-color: #b8913a !important;
+  box-shadow: 0 0 0 3px rgba(184, 145, 58, 0.14) !important;
+}
+
+html:not(.dark) .currency-symbol {
+  color: #8a662d !important;
+  font-weight: 700 !important;
+}
+
+html:not(.dark) input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: brightness(0.35) sepia(45%) hue-rotate(10deg) saturate(1.4) !important;
+  opacity: 0.78 !important;
+}
+
+html:not(.dark) #wesusInvestmentForm p.text-\[9px\] {
+  color: rgba(11, 31, 58, 0.64) !important;
+  margin-bottom: 10px !important;
+}
+
+/* Estados de Sucesso e Modal de Feedback no Tema Claro */
+html:not(.dark) #wesusSuccessState .text-\[\#6FCF97\],
+html:not(.dark) #wesusProfileSuccessModal .text-\[\#6FCF97\] {
+  color: #0f7a44 !important;
+  filter: none !important;
+}
+
+html:not(.dark) #wesusSuccessState p,
+html:not(.dark) #wesusProfileSuccessModal p {
+  color: rgba(11, 31, 58, 0.68) !important;
+}
+
+html:not(.dark) .connect-quote-modal-card .connect-lightbox-close {
+  background: rgba(11, 31, 58, 0.06) !important;
+  border-color: rgba(184, 145, 58, 0.32) !important;
+  color: #0b1f3a !important;
+}
+
+html:not(.dark) .connect-quote-modal-card .connect-lightbox-close:hover {
+  background: rgba(184, 145, 58, 0.15) !important;
+}
+
+/* Modal de Atualização Disponível da App no Tema Claro */
+html:not(.dark) #wesusAppUpdateModal .wesus-popup-card {
+  border: 1px solid rgba(184, 145, 58, 0.35) !important;
+}
+
+html:not(.dark) #wesusCloseAppUpdateBtn {
+  color: rgba(11, 31, 58, 0.55) !important;
+}
+
+html:not(.dark) #wesusCloseAppUpdateBtn:hover {
+  color: #0b1f3a !important;
+}
+
+html:not(.dark) #wesusAppUpdateModal #appUpdateMessage {
+  color: rgba(11, 31, 58, 0.72) !important;
+}
+
+html:not(.dark) #wesusAppUpdateModal .wesus-update-later-btn {
+  color: rgba(11, 31, 58, 0.72) !important;
+  border-color: rgba(11, 31, 58, 0.16) !important;
+  background: rgba(11, 31, 58, 0.04) !important;
+}
+
+html:not(.dark) #wesusAppUpdateModal .wesus-update-later-btn:hover {
+  background: rgba(11, 31, 58, 0.09) !important;
+  color: #0b1f3a !important;
 }
 /* ── FIM DO PATCH ────────────────────────────────────────────────── */
